@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D Квиз: Испытание для ума | Учитель и Ученик</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Poppins', 'Segoe UI', 'Montserrat', sans-serif;
+            color: white;
+        }
+
+        /* UI Overlay */
+        .ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Header with score and question counter */
+        .stats-panel {
+            pointer-events: auto;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 60px;
+            padding: 12px 24px;
+            margin: 0 20px;
+            border: 1px solid rgba(255,215,0,0.5);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            font-weight: bold;
+        }
+        .score-box, .q-counter {
+            background: linear-gradient(135deg, #ffd89b, #c7e9fb);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 1.6rem;
+            letter-spacing: 1px;
+            text-shadow: 0 0 8px rgba(0,0,0,0.3);
+        }
+        .score-box span, .q-counter span {
+            color: white;
+            background: none;
+            -webkit-background-clip: unset;
+            background-clip: unset;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        /* Question Card */
+        .question-card {
+            pointer-events: auto;
+            background: rgba(20, 20, 40, 0.85);
+            backdrop-filter: blur(16px);
+            border-radius: 48px;
+            max-width: 750px;
+            width: 90%;
+            margin: 20px auto;
+            padding: 20px 30px;
+            border: 1px solid rgba(255,255,200,0.3);
+            box-shadow: 0 25px 40px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        .question-text {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 30px;
+            line-height: 1.3;
+            text-shadow: 0 2px 5px black;
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .option-btn {
+            pointer-events: auto;
+            background: rgba(0,0,0,0.6);
+            border: 2px solid #ffcc77;
+            border-radius: 60px;
+            padding: 14px 10px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #f9f3e2;
+            cursor: pointer;
+            transition: 0.2s;
+            backdrop-filter: blur(5px);
+            font-family: inherit;
+        }
+        .option-btn:hover:not(:disabled) {
+            background: #ffb347;
+            border-color: white;
+            transform: scale(1.02);
+            color: black;
+            box-shadow: 0 0 15px #ffb347;
+        }
+        .option-btn.correct-highlight {
+            background: #2ecc71;
+            border-color: #fff;
+            color: white;
+            box-shadow: 0 0 20px #2ecc71;
+        }
+        .option-btn.wrong-highlight {
+            background: #e74c3c;
+            border-color: #ffaaaa;
+            color: white;
+            text-decoration: line-through;
+        }
+        .option-btn:disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+        .next-btn {
+            pointer-events: auto;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            border: none;
+            border-radius: 60px;
+            padding: 12px 30px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #1e2a3a;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: 0.2s;
+            width: 80%;
+            font-family: inherit;
+            letter-spacing: 2px;
+        }
+        .next-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px gold;
+        }
+        .reset-btn {
+            background: rgba(0,0,0,0.7);
+            border: 1px solid #ffaa44;
+            color: #ffdd99;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .reset-btn:hover {
+            background: #ffaa44;
+            color: black;
+        }
+        .feedback {
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.6);
+            display: inline-block;
+            padding: 6px 20px;
+            border-radius: 40px;
+        }
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .question-text { font-size: 1.3rem; }
+            .stats-panel { margin: 0 5px; padding: 8px 16px; }
+            .score-box, .q-counter { font-size: 1.2rem; }
+        }
+        .end-screen {
+            pointer-events: auto;
+            background: rgba(0,0,0,0.85);
+            border-radius: 50px;
+            padding: 30px;
+            text-align: center;
+            max-width: 500px;
+            width: 80%;
+            margin: auto;
+            border: 2px solid gold;
+        }
+        .hidden {
+            display: none;
+        }
+        button {
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas будет добавлен Three.js -->
+    <div class="ui-container">
+        <div class="stats-panel">
+            <div class="score-box"><span>🎓 Очки знаний:</span> <span id="scoreValue">0</span></div>
+            <div class="q-counter"><span>📚 Вопрос:</span> <span id="qCurrent">1</span>/<span id="qTotal">10</span></div>
+            <button class="reset-btn" id="resetGameBtn">🔄 Перезапуск</button>
+        </div>
+
+        <!-- Основной игровой блок -->
+        <div id="gameplayArea" style="flex:1; display: flex; align-items: center; justify-content: center;">
+            <div id="questionPanel" class="question-card">
+                <div class="question-text" id="questionText">Загрузка...</div>
+                <div class="options-grid" id="optionsContainer"></div>
+                <button id="nextQuestionBtn" class="next-btn">✨ Следующий вопрос ✨</button>
+                <div id="feedbackMsg" class="feedback"></div>
+            </div>
+            <div id="endPanel" class="end-screen hidden">
+                <h1>🏆 Итоги испытания 🏆</h1>
+                <p id="finalScoreMsg" style="font-size: 2rem; margin: 20px;">0 баллов</p>
+                <p id="gradeMessage" style="font-size: 1.3rem;"></p>
+                <button id="playAgainBtn" class="next-btn" style="background: #2c3e66;">🌟 Играть снова 🌟</button>
+            </div>
+        </div>
+        <div style="height: 30px;"></div>
+    </div>
+
+    <!-- Three.js библиотеки и дополнения -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // ---------- 3D СЦЕНА С ЖИВОЙ ДЕТАЛЬЮ ----------
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050b1a);
+        scene.fog = new THREE.FogExp2(0x050b1a, 0.008);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(5, 4, 8);
+        camera.lookAt(0, 0, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+        
+        // CSS2 рендер для текста (живая надпись)
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        // Освещение - креативное + тени
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        const mainLight = new THREE.DirectionalLight(0xfff5e6, 1);
+        mainLight.position.set(3, 5, 2);
+        mainLight.castShadow = true;
+        mainLight.receiveShadow = true;
+        scene.add(mainLight);
+        const fillLight = new THREE.PointLight(0x4466cc, 0.4);
+        fillLight.position.set(-2, 1, 3);
+        scene.add(fillLight);
+        const backLight = new THREE.PointLight(0xffaa66, 0.3);
+        backLight.position.set(0, 2, -4);
+        scene.add(backLight);
+        
+        // Эффекты: парящие частицы
+        const particleCount = 800;
+        const particlesGeometry = new THREE.BufferGeometry();
+        const posArray = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            posArray[i*3] = (Math.random() - 0.5) * 40;
+            posArray[i*3+1] = (Math.random() - 0.5) * 15;
+            posArray[i*3+2] = (Math.random() - 0.5) * 25 - 10;
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMaterial = new THREE.PointsMaterial({ color: 0x88aaff, size: 0.08, transparent: true, opacity: 0.6 });
+        const particleSystem = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particleSystem);
+        
+        // Центральный объект - "Кристалл знаний" с вращением
+        const crystalGeo = new THREE.IcosahedronGeometry(1.2, 0);
+        const crystalMat = new THREE.MeshStandardMaterial({ color: 0x6a4eff, emissive: 0x220066, roughness: 0.2, metalness: 0.8 });
+        const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+        crystal.castShadow = true;
+        crystal.receiveShadow = false;
+        scene.add(crystal);
+        
+        // Вращающееся кольцо вокруг кристалла
+        const ringGeo = new THREE.TorusGeometry(1.5, 0.08, 64, 200);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0xffaa55, emissive: 0x442200 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        scene.add(ring);
+        
+        const ring2Geo = new THREE.TorusGeometry(1.9, 0.05, 64, 200);
+        const ring2Mat = new THREE.MeshStandardMaterial({ color: 0x55ccff, emissive: 0x004466 });
+        const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+        scene.add(ring2);
+        
+        // Пол с эффектом
+        const gridHelper = new THREE.GridHelper(20, 20, 0x88aaff, 0x335588);
+        gridHelper.position.y = -1.8;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.4;
+        scene.add(gridHelper);
+        
+        const floorPlane = new THREE.Mesh(
+            new THREE.PlaneGeometry(12, 12),
+            new THREE.ShadowMaterial({ opacity: 0.4, color: 0x000000, transparent: true, side: THREE.DoubleSide })
+        );
+        floorPlane.rotation.x = -Math.PI / 2;
+        floorPlane.position.y = -1.9;
+        floorPlane.receiveShadow = true;
+        scene.add(floorPlane);
+        
+        // Живая деталь: плавающий 3D-персонаж "Учительская сова" или маленький робот? Создадим светящуюся сферу с глазами.
+        const livingThingGroup = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 32), new THREE.MeshStandardMaterial({ color: 0xffaa77, emissive: 0x442200 }));
+        body.castShadow = true;
+        livingThingGroup.add(body);
+        const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        leftEye.position.set(-0.2, 0.2, 0.55);
+        const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        rightEye.position.set(0.2, 0.2, 0.55);
+        const pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), new THREE.MeshStandardMaterial({ color: 0x000000 }));
+        pupilL.position.set(-0.2, 0.18, 0.68);
+        const pupilR = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), new THREE.MeshStandardMaterial({ color: 0x000000 }));
+        pupilR.position.set(0.2, 0.18, 0.68);
+        livingThingGroup.add(leftEye, rightEye, pupilL, pupilR);
+        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.4, 8), new THREE.MeshStandardMaterial({ color: 0xdd6644 }));
+        hat.position.y = 0.45;
+        livingThingGroup.add(hat);
+        livingThingGroup.position.set(2.2, -1.2, 1.8);
+        scene.add(livingThingGroup);
+        
+        // Доп. парящие книги
+        const bookGroup = [];
+        for (let i = 0; i < 6; i++) {
+            const book = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.6), new THREE.MeshStandardMaterial({ color: 0xbd7a4a }));
+            book.position.set(Math.sin(i) * 3, Math.cos(i*2) * 0.8 - 1, Math.cos(i) * 2.5);
+            book.castShadow = true;
+            scene.add(book);
+            bookGroup.push(book);
+        }
+        
+        // CSS2D надпись "Живой наставник"
+        const div = document.createElement('div');
+        div.textContent = '✨ Хранитель знаний ✨';
+        div.style.color = '#ffdd99';
+        div.style.fontSize = '16px';
+        div.style.fontWeight = 'bold';
+        div.style.textShadow = '0 0 10px #ffaa33';
+        div.style.background = 'rgba(0,0,0,0.5)';
+        div.style.padding = '4px 12px';
+        div.style.borderRadius = '30px';
+        div.style.border = '1px solid gold';
+        const labelObj = new CSS2DObject(div);
+        labelObj.position.set(2.2, -0.7, 1.8);
+        scene.add(labelObj);
+        
+        // Анимация вращения и частиц
+        let time = 0;
+        
+        // ---------- ИГРОВАЯ ЛОГИКА ----------
+        const questions = [
+            { text: "Какая формула выражает второй закон Ньютона?", options: ["F = m*a", "E = m*c^2", "P = m*g", "A = F*s"], correct: 0 },
+            { text: "Какой химический элемент обозначается символом 'Au'?", options: ["Серебро", "Золото", "Алюминий", "Аргон"], correct: 1 },
+            { text: "Кто написал роман 'Преступление и наказание'?", options: ["Лев Толстой", "Иван Тургенев", "Фёдор Достоевский", "Антон Чехов"], correct: 2 },
+            { text: "Какая планета Солнечной системы самая большая?", options: ["Сатурн", "Юпитер", "Нептун", "Уран"], correct: 1 },
+            { text: "Столица Японии — это?", options: ["Пекин", "Сеул", "Токио", "Осака"], correct: 2 },
+            { text: "Что такое 'биосфера'?", options: ["Оболочка Земли, населённая живыми организмами", "Атмосферный слой", "Водная оболочка", "Область вечной мерзлоты"], correct: 0 },
+            { text: "Какое устройство используется для вывода графической информации?", options: ["Клавиатура", "Монитор", "Мышь", "Сканер"], correct: 1 },
+            { text: "Какой математический знак обозначает корень квадратный?", options: ["^", "√", "π", "Σ"], correct: 1 },
+            { text: "Какая эпоха предшествовала Средневековью в Европе?", options: ["Античность", "Возрождение", "Новое время", "Просвещение"], correct: 0 },
+            { text: "Что измеряет амперметр?", options: ["Напряжение", "Сопротивление", "Силу тока", "Мощность"], correct: 2 },
+            { text: "Доп. бонус: Кто автор картины 'Мона Лиза'?", options: ["Ван Гог", "Леонардо да Винчи", "Рафаэль", "Микеланджело"], correct: 1 },
+            { text: "Какая самая длинная река в мире?", options: ["Амазонка", "Нил", "Янцзы", "Миссисипи"], correct: 0 }
+        ];
+        // возьмём первые 10 или 11, сделаем 12 но для 10 возьмем срез
+        let activeQuestions = questions.slice(0, 12);
+        if (activeQuestions.length > 10) activeQuestions = activeQuestions.slice(0, 10);
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+        let selectedOptionIdx = null;
+        
+        const totalQ = activeQuestions.length;
+        document.getElementById('qTotal').innerText = totalQ;
+        
+        const questionTextEl = document.getElementById('questionText');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const nextBtn = document.getElementById('nextQuestionBtn');
+        const resetBtn = document.getElementById('resetGameBtn');
+        const gameplayArea = document.getElementById('gameplayArea');
+        const questionPanelDiv = document.getElementById('questionPanel');
+        const endPanelDiv = document.getElementById('endPanel');
+        const scoreSpan = document.getElementById('scoreValue');
+        const qCurrentSpan = document.getElementById('qCurrent');
+        const feedbackMsgDiv = document.getElementById('feedbackMsg');
+        
+        function updateUI() {
+            scoreSpan.innerText = score;
+            qCurrentSpan.innerText = currentIndex + 1;
+        }
+        
+        function loadQuestion() {
+            answered = false;
+            selectedOptionIdx = null;
+            feedbackMsgDiv.innerHTML = '';
+            const q = activeQuestions[currentIndex];
+            questionTextEl.innerText = q.text;
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.classList.add('option-btn');
+                btn.addEventListener('click', () => handleAnswer(idx, btn));
+                optionsContainer.appendChild(btn);
+            });
+            // сброс стилей next кнопки
+            nextBtn.disabled = false;
+            nextBtn.style.opacity = '1';
+            // Активируем живую анимацию при смене вопроса - небольшой эффект "вспышка кристалла"
+            crystal.material.emissiveIntensity = 0.7;
+            setTimeout(() => { crystal.material.emissiveIntensity = 0.2; }, 300);
+        }
+        
+        function handleAnswer(clickedIdx, btnElement) {
+            if (answered) return;
+            answered = true;
+            const currentQ = activeQuestions[currentIndex];
+            const isCorrect = (clickedIdx === currentQ.correct);
+            
+            // Подсветка всех кнопок: зелёная для правильной, красная для ошибочного выбора
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === currentQ.correct) {
+                    btn.classList.add('correct-highlight');
+                }
+                if (idx === clickedIdx && idx !== currentQ.correct) {
+                    btn.classList.add('wrong-highlight');
+                }
+            });
+            
+            if (isCorrect) {
+                score += 10;
+                feedbackMsgDiv.innerHTML = '✅ Верно! +10 очков! ✅';
+                feedbackMsgDiv.style.color = '#aaffaa';
+                // живой эффект: радость существа
+                livingThingGroup.position.y = -1.2 + 0.1;
+                setTimeout(() => { livingThingGroup.position.y = -1.2; }, 200);
+                // вспышка кристалла
+                crystal.material.emissiveIntensity = 0.9;
+                setTimeout(() => { crystal.material.emissiveIntensity = 0.2; }, 400);
+            } else {
+                feedbackMsgDiv.innerHTML = `❌ Неверно! Правильный ответ: ${currentQ.options[currentQ.correct]} ❌`;
+                feedbackMsgDiv.style.color = '#ffaaaa';
+                // грустное покачивание существа
+                livingThingGroup.rotation.z = 0.2;
+                setTimeout(() => { livingThingGroup.rotation.z = 0; }, 300);
+            }
+            updateUI();
+            // дополнительно задизейблить next кнопку не нужно, но можно оставить активной
+        }
+        
+        function nextQuestion() {
+            if (!answered && currentIndex < totalQ) {
+                feedbackMsgDiv.innerHTML = '⚠️ Сначала выбери ответ! ⚠️';
+                return;
+            }
+            if (currentIndex + 1 < totalQ) {
+                currentIndex++;
+                loadQuestion();
+                updateUI();
+            } else {
+                // игра окончена
+                finishGame();
+            }
+        }
+        
+        function finishGame() {
+            questionPanelDiv.classList.add('hidden');
+            endPanelDiv.classList.remove('hidden');
+            const finalMsg = document.getElementById('finalScoreMsg');
+            finalMsg.innerText = `${score} / ${totalQ * 10} баллов`;
+            const gradeEl = document.getElementById('gradeMessage');
+            let gradeText = "";
+            if (score >= 90) gradeText = "🌟 Гранд-мастер знаний! Учитель в восторге! 🌟";
+            else if (score >= 70) gradeText = "🎓 Отлично! Ты умный ученик!";
+            else if (score >= 50) gradeText = "📚 Хорошо, но есть куда расти!";
+            else gradeText = "🌱 Старайся больше, знания ждут тебя!";
+            gradeEl.innerText = gradeText;
+            // 3D эффект конфетти-частицы временно ускорим
+            particleSystem.material.color.setHex(0xffaa88);
+        }
+        
+        function resetGame() {
+            currentIndex = 0;
+            score = 0;
+            answered = false;
+            selectedOptionIdx = null;
+            updateUI();
+            questionPanelDiv.classList.remove('hidden');
+            endPanelDiv.classList.add('hidden');
+            loadQuestion();
+            feedbackMsgDiv.innerHTML = '';
+            crystal.material.emissiveIntensity = 0.3;
+            particleSystem.material.color.setHex(0x88aaff);
+        }
+        
+        nextBtn.addEventListener('click', nextQuestion);
+        resetBtn.addEventListener('click', resetGame);
+        document.getElementById('playAgainBtn').addEventListener('click', resetGame);
+        
+        // Анимация 3D мира
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            time += 0.012;
+            // вращение кристалла и колец
+            crystal.rotation.y = time * 0.7;
+            crystal.rotation.x = Math.sin(time * 0.5) * 0.2;
+            ring.rotation.z = time * 0.5;
+            ring.rotation.x = Math.sin(time * 0.3) * 0.5;
+            ring2.rotation.y = time * 0.4;
+            ring2.rotation.x = time * 0.2;
+            
+            // частицы медленно движутся
+            particleSystem.rotation.y = time * 0.05;
+            particleSystem.rotation.x = Math.sin(time * 0.1) * 0.1;
+            
+            // живые книги парят
+            bookGroup.forEach((book, idx) => {
+                book.position.y += Math.sin(time * 1.5 + idx) * 0.003;
+                book.rotation.z = Math.sin(time + idx) * 0.2;
+            });
+            
+            // живое существо плавает и моргает (масштаб зрачков)
+            const scalePupil = 0.9 + Math.sin(time * 8) * 0.1;
+            pupilL.scale.set(scalePupil, scalePupil, 1);
+            pupilR.scale.set(scalePupil, scalePupil, 1);
+            livingThingGroup.position.x = 2.2 + Math.sin(time * 1.2) * 0.03;
+            
+            // легкое движение камеры (очень плавное)
+            camera.position.x += (0 - camera.position.x) * 0.02;
+            camera.lookAt(0, 0.5, 0);
+            
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        
+        // старт игры
+        loadQuestion();
+        animate3D();
+        
+        // Адаптация под размер окна
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Эффект появления: мелкие звёздочки
+        console.log("3D Квиз с живым наставником запущен!");
+    </script>
+</body>
+</html>
